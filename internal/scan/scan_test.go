@@ -172,3 +172,44 @@ func TestScanRoots_FindsLinkedWorktree(t *testing.T) {
 		t.Errorf("repos = %v, want main@main and wt@agent", found)
 	}
 }
+
+func TestScanRoots_DeduplicatesOverlappingRoots(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+
+	root := t.TempDir()
+	mainRepo := filepath.Join(root, "main", "service")
+	worktree := filepath.Join(root, "linked", "service")
+	nested := filepath.Join(worktree, "nested", "service")
+	makeRepo(t, root, filepath.Join("main", "service"))
+	gitRun(t, mainRepo, "worktree", "add", "-q", "-b", "agent", worktree)
+	makeRepo(t, worktree, filepath.Join("nested", "service"))
+
+	t.Chdir(root)
+	repos, err := ScanRoots([]string{".", "main", mainRepo, "./linked/service", worktree}, nil)
+	if err != nil {
+		t.Fatalf("ScanRoots: %v", err)
+	}
+
+	wantBranches := map[string]string{
+		mainRepo: "main",
+		worktree: "agent",
+		nested:   "main",
+	}
+	for _, repo := range repos {
+		branch, ok := wantBranches[repo.Path]
+		if !ok {
+			t.Errorf("unexpected or duplicate repo %q", repo.Path)
+			continue
+		}
+		if repo.Status.Branch != branch {
+			t.Errorf("repo %q branch = %q, want %q", repo.Path, repo.Status.Branch, branch)
+		}
+		delete(wantBranches, repo.Path)
+	}
+
+	for path := range wantBranches {
+		t.Errorf("missing repo %q", path)
+	}
+}

@@ -49,6 +49,7 @@ func ScanRoots(roots, ignore []string) ([]model.Repo, error) {
 
 	var mu sync.Mutex
 	var repos []model.Repo
+	seen := make(map[string]struct{})
 	var wg sync.WaitGroup
 
 	for _, root := range roots {
@@ -84,22 +85,28 @@ func ScanRoots(roots, ignore []string) ([]model.Repo, error) {
 					if err == nil {
 						repoPath = absPath
 					}
-					repoName := filepath.Base(repoPath)
-
-					status, serr := gitstatus.Status(repoPath)
-
-					repo := model.Repo{
-						Name:   repoName,
-						Path:   repoPath,
-						Status: status,
-					}
-					if serr != nil {
-						repo.Status.ScanError = serr.Error()
-					}
-
+					// Overlapping roots may visit the same worktree concurrently.
 					mu.Lock()
-					repos = append(repos, repo)
+					_, alreadySeen := seen[repoPath]
+					seen[repoPath] = struct{}{}
 					mu.Unlock()
+
+					if !alreadySeen {
+						status, serr := gitstatus.Status(repoPath)
+
+						repo := model.Repo{
+							Name:   filepath.Base(repoPath),
+							Path:   repoPath,
+							Status: status,
+						}
+						if serr != nil {
+							repo.Status.ScanError = serr.Error()
+						}
+
+						mu.Lock()
+						repos = append(repos, repo)
+						mu.Unlock()
+					}
 
 					// Don't walk into .git directory. For a .git file SkipDir
 					// would skip the rest of the repo, hiding nested repos.
