@@ -52,6 +52,7 @@ const (
 // Model is the Bubbletea model for the TUI
 type Model struct {
 	cfg           *config.Config
+	version       string
 	table         table.Model
 	textInput     textinput.Model
 	spinner       spinner.Model
@@ -84,7 +85,7 @@ type Model struct {
 }
 
 // NewModel creates a new TUI model
-func NewModel(cfg *config.Config) Model {
+func NewModel(cfg *config.Config, version string) Model {
 	columns := []table.Column{
 		{Title: "Status", Width: 8},
 		{Title: "Repository", Width: 18},
@@ -146,6 +147,7 @@ func NewModel(cfg *config.Config) Model {
 
 	return Model{
 		cfg:            cfg,
+		version:        version,
 		table:          t,
 		textInput:      ti,
 		workspaceInput: wi,

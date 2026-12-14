@@ -106,7 +106,7 @@ func (m Model) renderDashboard() string {
 
 	// Header with logo on its own line
 	logo := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#A78BFA")).Render("git-scope")
-	version := lipgloss.NewStyle().Foreground(lipgloss.Color("#6B7280")).Render(" v1.3.0")
+	version := lipgloss.NewStyle().Foreground(lipgloss.Color("#6B7280")).Render(" v" + m.version)
 	b.WriteString(logo + version)
 	b.WriteString("\n\n")
 

@@ -14,8 +14,8 @@ import (
 const cacheMaxAge = 5 * time.Minute
 
 // Run starts the Bubbletea TUI application
-func Run(cfg *config.Config) error {
-	m := NewModel(cfg)
+func Run(cfg *config.Config, version string) error {
+	m := NewModel(cfg, version)
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	_, err := p.Run()
 	return err

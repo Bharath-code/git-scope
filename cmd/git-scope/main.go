@@ -189,7 +189,7 @@ func run(cmd string, dirs []string, configPath string) error {
 		return nil
 
 	case "tui", "":
-		if err := tui.Run(cfg); err != nil {
+		if err := tui.Run(cfg, version); err != nil {
 			return fmt.Errorf("tui error: %w", err)
 		}
 		return nil
